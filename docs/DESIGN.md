@@ -134,17 +134,22 @@ We parse the WAV file ourselves (`parse_wav`: reads the RIFF chunks and handles 
 
 ## 4. Graphical user interface (`app.py`)
 
-- Upload one image (png, jpg, jpeg, bmp, tif, tiff, webp); the image is shown immediately.
-- Sidebar: OCR language, TTS engine, speech speed (0.5×–2.0×), **accessibility mode**.
-- After **Convert to speech**, the app shows:
-  1. the five image stages side by side (original, grayscale, contrast-stretched, denoised, final binary), so the image processing can be demonstrated,
-  2. the extracted text (Arabic shown right-to-left) and the detected script,
-  3. an audio player and download buttons for the `.txt` and `.wav` files,
-  4. the processing time of every stage.
-- **Accessibility mode** uses larger text, large full-width buttons, and **plays the audio automatically** as soon as conversion finishes.
-- Missing Tesseract, missing Arabic language data or a missing Piper voice show a **plain-language message together with the command that fixes it**, instead of a Python error.
+**Design concept: "from light to sound".** The app turns printed text (light) into speech (sound). It uses a calm, warm dark theme with one accent colour (amber, used only for actions and progress) and the IBM Plex Sans Arabic font, which suits both English and Arabic. Under the title, a small sound-wave line starts flat ("light") and grows into sound bars. It is pure CSS and stays still when the system's *reduce motion* setting is on.
 
-The GUI does not contain any algorithms of its own. It calls the same `src/core` functions as the pipeline, step by step, so it can show and time each stage. A unit test (`tests/test_app.py`) checks that its final binary image is identical to `preprocess_image()`.
+Page layout, top to bottom:
+
+1. **Hero:** title, one line in English and one in Arabic.
+2. **Input card:** upload area or camera, a small preview with the current settings, and one big **Convert to speech** button.
+3. **Progress:** a six-step stepper (Load → Preprocess → OCR → Clean text → Speech → Audio polish) that lights up as each stage runs.
+4. **Result first:** an audio card with a big play button, the voice name and a **waveform** drawn from the WAV samples (parsed by our own `parse_wav`). The waveform fills with amber while playing, and clicking it jumps to that position. Below are small download buttons (.txt, .wav) and the extracted text in a reading card (right-to-left for Arabic) with a **Copy text** button.
+5. **How it works** (for the course demo): the five image stages as equal-size thumbnails with arrows (click to enlarge). Below them is the grey-level **histogram** of the denoised image, with a line at the **Otsu threshold t**. `otsu_threshold()` returns only the black/white image, so `find_otsu_threshold()` in `app.py` recovers t: it is the brightest grey value that became black.
+6. **Processing time:** one stacked bar showing each stage's share of the total time.
+
+**Accessibility mode** (toggle in the top-right) switches to pure black and white with amber, text about 1.4× larger, extra-large buttons and thick focus outlines. It hides the decoration and the "How it works" section, and **plays the speech automatically** after converting. All buttons have screen-reader labels (the play button says "Play speech" / "Pause speech"), images have alt text, the waveform works as a keyboard slider (arrow keys), and the progress and "Copied" messages are announced.
+
+Missing Tesseract, missing Arabic language data or a missing Piper voice show a **plain-language message together with the command that fixes it**, instead of a Python error.
+
+**Code organisation:** `app.py` holds the processing steps and the page layout. `ui/components.py` builds the HTML pieces, `ui/charts.py` draws the matplotlib charts, `assets/*.css` holds all styling, and `assets/*.js` adds the player and Copy behaviour. The GUI does not contain any algorithms of its own. It calls the same `src/core` functions as the pipeline, step by step, so it can show and time each stage. A unit test (`tests/test_app.py`) checks that its final binary image is identical to `preprocess_image()`.
 
 ---
 
@@ -154,7 +159,7 @@ The GUI does not contain any algorithms of its own. It calls the same `src/core`
 
 - `test_image_ops.py`, `test_text_ops.py`, `test_audio_ops.py`: unit tests for every core algorithm, including edge cases (empty input, flat images, silent audio, unusual WAV headers).
 - `test_pipeline_smoke.py`: end-to-end CLI run on a generated image (needs Tesseract), including a blank image and a non-image file in batch mode.
-- `test_app.py`: the GUI module imports cleanly, its stages match the pipeline, and the results page renders without errors.
+- `test_app.py`: the GUI module imports cleanly, its stages match the pipeline, the Otsu threshold helper is correct, the CSS files contain no HTML tags (Streamlit would drop them), and the result page renders without errors.
 
 Sample inputs can be regenerated with `python scripts/make_samples.py` (English with noise and low contrast, Arabic, and white-on-dark text).
 

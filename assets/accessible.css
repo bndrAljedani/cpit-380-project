@@ -1,0 +1,95 @@
+/* ==========================================================================
+   Accessibility mode (loaded after styles.css when the toggle is on).
+   - High contrast: pure black and white, plus amber for actions.
+   - Text about 1.4x larger, extra-large buttons, thick focus rings.
+   - Decorative elements hidden so the screen stays simple.
+   (The "How it works" section is not drawn at all in this mode, see app.py.)
+   ========================================================================== */
+
+:root {
+  --bg: #000000;
+  --surface: #000000;
+  --surface-2: #000000;
+  --border: #FFFFFF;
+  --border-strong: #FFFFFF;
+  --text: #FFFFFF;
+  --muted: #FFFFFF;
+  --faint: #E6E6E6;
+  --accent: #FFB000;
+  --accent-ink: #000000;
+  --accent-soft: rgba(255, 176, 0, 0.28);
+}
+
+/* About 1.4x larger text: Streamlit sizes most things in rem, so this scales them. */
+html { font-size: 22px; }
+
+.stApp,
+[data-testid="stAppViewContainer"],
+[data-testid="stSidebar"] { background: #000000 !important; color: #FFFFFF; }
+/* (The header stays transparent so it never covers the page content.) */
+[data-testid="stSidebar"] { border-right: 2px solid #FFFFFF; }
+
+/* Hide decoration. */
+.hero-wave,
+.hero-lede-ar { display: none !important; }
+
+/* Strong outlines instead of soft borders. */
+.st-key-input_card,
+.st-key-audio_card,
+.card,
+.stepper,
+.preview,
+[data-testid="stFileUploaderDropzone"] { border: 2px solid #FFFFFF !important; background: #000000 !important; }
+
+/* Form fields: white outline on black. */
+[data-baseweb="select"] > div { background: #000000 !important; border: 2px solid #FFFFFF !important; }
+
+/* Extra-large buttons. */
+[data-testid="stBaseButton-primary"] { min-height: 4.5rem; border-radius: 14px; }
+[data-testid="stBaseButton-primary"] p,
+[data-testid="stBaseButton-primary"] span { font-size: 1.35rem; font-weight: 700; }
+[data-testid="stBaseButton-secondary"],
+.ghost-btn {
+  min-height: 3.25rem;
+  padding: 0.6rem 1.2rem;
+  border: 2px solid #FFFFFF;
+  font-size: 1rem;
+}
+.st-key-downloads [data-testid="stBaseButton-secondary"] { min-height: 3.25rem; padding: 0.6rem 1.2rem; }
+.st-key-downloads [data-testid="stBaseButton-secondary"] p { font-size: 1rem; }
+
+.play-btn { width: 104px; height: 104px; }
+.play-btn .ui-icon { width: 46px; height: 46px; }
+.wave img.wave-dim { filter: brightness(2.4); }
+
+.reading-text { font-size: 1.45rem; line-height: 1.9; }
+.reading-text.is-rtl { font-size: 1.6rem; }
+
+/* Thick, obvious keyboard focus. */
+button:focus-visible,
+[role="slider"]:focus-visible,
+a:focus-visible { outline: 4px solid var(--accent) !important; outline-offset: 4px; }
+
+.step.active .step-dot,
+.hero-wave span { animation: none; }
+
+/* Phones: with large text, stack things vertically instead of squeezing them. */
+@media (max-width: 640px) {
+  .preview { flex-direction: column; align-items: stretch; }
+  .preview-img { width: 100%; height: 140px; }
+  [data-testid="stBaseButton-primary"] p,
+  [data-testid="stBaseButton-primary"] span { font-size: 1.15rem; }
+  .player { flex-wrap: wrap; }
+  .player-body { flex-basis: 100%; }
+  /* Each download button (and the box Streamlit wraps it in) gets the full width. */
+  .st-key-downloads > *,
+  .st-key-downloads [data-testid="stDownloadButton"],
+  .st-key-downloads button { width: 100% !important; max-width: 100% !important; }
+  /* Let long button labels wrap instead of being cut off with "...". */
+  .st-key-downloads button *,
+  [data-testid="stBaseButton-primary"] * {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+}

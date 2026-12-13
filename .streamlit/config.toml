@@ -1,0 +1,53 @@
+# Streamlit settings for the Image-to-Speech app ("From light to sound" theme).
+# Most of the visual design lives in assets/styles.css; this file sets the base theme
+# so Streamlit's own widgets (sliders, selects, buttons) use the same colours and font.
+
+[server]
+# Serve the ./static folder at app/static/. We keep the font files there so the app
+# looks the same without an internet connection (the whole app is offline).
+enableStaticServing = true
+
+[client]
+# Hide the "Deploy" button and the developer menu.
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "dark"
+primaryColor = "#F5A524"              # warm amber: the single accent colour
+backgroundColor = "#0F0E0C"           # warm near-black
+secondaryBackgroundColor = "#1A1814"  # inputs, sliders, code blocks
+textColor = "#EDE6DA"                 # soft off-white
+borderColor = "#2A2620"
+baseRadius = "12px"
+showSidebarBorder = true
+font = "IBM Plex Sans Arabic, system-ui, sans-serif"
+headingFont = "IBM Plex Sans Arabic, system-ui, sans-serif"
+
+[theme.sidebar]
+backgroundColor = "#141210"
+secondaryBackgroundColor = "#1E1B17"
+
+# IBM Plex Sans Arabic (Google Fonts, SIL Open Font License, see static/fonts/OFL.txt).
+# It covers both Arabic and Latin, so English and Arabic text match.
+[[theme.fontFaces]]
+family = "IBM Plex Sans Arabic"
+url = "app/static/fonts/IBMPlexSansArabic-Regular.ttf"
+weight = 400
+
+[[theme.fontFaces]]
+family = "IBM Plex Sans Arabic"
+url = "app/static/fonts/IBMPlexSansArabic-Medium.ttf"
+weight = 500
+
+[[theme.fontFaces]]
+family = "IBM Plex Sans Arabic"
+url = "app/static/fonts/IBMPlexSansArabic-SemiBold.ttf"
+weight = 600
+
+[[theme.fontFaces]]
+family = "IBM Plex Sans Arabic"
+url = "app/static/fonts/IBMPlexSansArabic-Bold.ttf"
+weight = 700

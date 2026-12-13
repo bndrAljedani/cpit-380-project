@@ -1,0 +1,673 @@
+/* ==========================================================================
+   Image to Speech: "From light to sound"
+   Calm, warm dark theme with ONE accent colour (amber), used for actions and progress.
+   app.py loads this file on every page. assets/accessible.css overrides it in
+   accessibility mode.
+
+   Contents
+   1. Design tokens (colours, radius, font)     6. Progress stepper
+   2. Page frame and hidden Streamlit chrome    7. Result: player, reading card
+   3. Sidebar                                   8. How it works: pipeline, histogram
+   4. Hero                                      9. Timings bar
+   5. Input card and buttons                   10. Small screens (phones)
+   ========================================================================== */
+
+/* 1. Design tokens -------------------------------------------------------- */
+:root {
+  --bg: #0F0E0C;               /* warm near-black page background */
+  --surface: #161411;          /* cards */
+  --surface-2: #1D1A16;        /* inner panels, drop zone */
+  --border: rgba(237, 230, 218, 0.09);
+  --border-strong: rgba(237, 230, 218, 0.18);
+  --text: #EDE6DA;             /* soft off-white */
+  --muted: #A1988A;            /* secondary text */
+  --faint: #6E665B;            /* hints, inactive steps */
+  --accent: #F5A524;           /* warm amber: the single accent colour */
+  --accent-ink: #1A1206;       /* text on top of amber */
+  --accent-soft: rgba(245, 165, 36, 0.12);
+  --radius: 16px;
+  --font: "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+/* 2. Page frame ----------------------------------------------------------- */
+html, body, .stApp { font-family: var(--font); }
+.stApp { background: var(--bg); color: var(--text); }
+
+/* Hide Streamlit's chrome: Deploy button, main menu, running indicator, footer.
+   The header and toolbar stay (transparent) because they hold the button that opens
+   the sidebar on phones. */
+[data-testid="stAppDeployButton"],
+[data-testid="stToolbarActions"],
+[data-testid="stMainMenu"],
+[data-testid="stStatusWidget"],
+[data-testid="stDecoration"],
+#MainMenu,
+footer { display: none !important; }
+[data-testid="stHeader"] { background: transparent; }
+/* The header is an invisible bar over the top of the page: let clicks pass through it
+   (to the accessibility toggle) except on its real buttons. */
+[data-testid="stHeader"],
+[data-testid="stHeader"] * { pointer-events: none !important; }
+[data-testid="stHeader"] button,
+[data-testid="stHeader"] a { pointer-events: auto !important; }
+
+[data-testid="stMainBlockContainer"] {
+  max-width: 960px;
+  padding: 2.5rem 1.75rem 5rem;
+}
+
+/* Visible keyboard focus everywhere (important for accessibility). */
+button:focus-visible,
+[role="slider"]:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent) !important;
+  outline-offset: 3px;
+}
+
+/* Our own lists (stepper, pipeline, timing legend) start flush left. */
+.steps, .pipeline, .timing-legend { padding-left: 0 !important; margin-left: 0 !important; }
+.steps li, .pipeline li, .timing-legend li { margin-left: 0 !important; padding-left: 0 !important; }
+
+/* Text only for screen readers. */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+/* Icons: an empty span with the classes "ui-icon i-name", shaped by an SVG mask and
+   coloured by the text colour. (st.html does not allow inline SVG elements.)
+   NOTE: never write HTML tags (angle brackets) anywhere in this file, not even in a
+   comment: Streamlit's HTML sanitizer then removes the whole stylesheet. */
+.ui-icon {
+  display: inline-block;
+  flex: none;
+  width: 1em;
+  height: 1em;
+  background-color: currentColor;
+  -webkit-mask: var(--icon) center / contain no-repeat;
+          mask: var(--icon) center / contain no-repeat;
+}
+.i-play  { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5.5v13l11-6.5z'/%3E%3C/svg%3E"); }
+.i-pause { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 5h3.5v14H7zM13.5 5H17v14h-3.5z'/%3E%3C/svg%3E"); }
+.i-check { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6 11-11-1.4-1.4z'/%3E%3C/svg%3E"); }
+.i-copy  { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M16 1H4a2 2 0 0 0-2 2v14h2V3h12zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2m0 16H8V7h11z'/%3E%3C/svg%3E"); }
+.i-upload { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19 13v6H5v-6H3v6a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6zm-6-2.17 2.59-2.58L17 9.66 12 14.66l-5-5 1.41-1.41L11 10.83V3h2z' transform='rotate(180 12 8.8)'/%3E%3C/svg%3E"); }
+
+/* Small uppercase labels above sections ("RESULT", "HOW IT WORKS"). */
+.eyebrow,
+.section-label,
+.side-label {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.section-label { margin: 1.5rem 0 -0.25rem; }
+
+/* Accessibility toggle in the top-right corner. */
+.st-key-topbar { margin-bottom: -2.25rem; position: relative; z-index: 2; }
+.st-key-topbar label p { font-size: 0.85rem; color: var(--muted); }
+
+/* Error/warning boxes match the cards. */
+[data-testid="stAlert"] > div { border-radius: var(--radius); }
+
+/* 3. Sidebar -------------------------------------------------------------- */
+[data-testid="stSidebar"] { background: #141210; }
+[data-testid="stSidebarUserContent"] { padding-top: 0.5rem; }
+.side-title { margin: 0 0 0.25rem; font-size: 1.15rem; font-weight: 600; color: var(--text); }
+.side-label { margin: 1.5rem 0 0.25rem; }
+.side-note {
+  margin: 1.75rem 0 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.8rem;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+/* 4. Hero ----------------------------------------------------------------- */
+.hero { padding: 0.25rem 0 0.75rem; }
+.hero .hero-title {
+  margin: 0.6rem 0 0;
+  padding: 0;
+  font-size: clamp(2.5rem, 7vw, 4.25rem);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  color: var(--text);
+}
+.hero-lede {
+  margin: 1rem 0 0.2rem;
+  max-width: 40ch;
+  font-size: 1.15rem;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.hero-lede-ar {
+  margin: 0;
+  text-align: left;           /* keep the Arabic line aligned with the English one */
+  font-size: 1.1rem;
+  color: var(--faint);
+}
+
+/* The sound wave: flat "light" on the left, growing into "sound" on the right. */
+.hero-wave {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 34px;
+  max-width: 460px;
+  margin-top: 1.5rem;
+}
+.hero-wave span {
+  flex: 1 1 0;
+  max-width: 4px;
+  height: var(--h);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--accent) var(--mix), var(--faint));
+  animation: wave-breathe 2.6s ease-in-out var(--delay) infinite;
+}
+@keyframes wave-breathe {
+  0%, 100% { transform: scaleY(1); }
+  50%      { transform: scaleY(0.45); }
+}
+
+/* 5. Input card and buttons ----------------------------------------------- */
+.st-key-input_card,
+.st-key-audio_card {
+  padding: 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+/* Upload / Camera switch */
+.st-key-input_card [data-testid="stButtonGroup"] button { min-height: 2.25rem; }
+
+/* The drop zone: large, calm and inviting. */
+[data-testid="stFileUploaderDropzone"] {
+  min-height: 170px;
+  padding: 1.75rem 1.25rem;
+  justify-content: center;
+  gap: 1.25rem;
+  background:
+    radial-gradient(120% 120% at 50% 0%, var(--accent-soft), transparent 65%),
+    var(--surface-2);
+  border: 1.5px dashed var(--border-strong);
+  border-radius: 14px;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+[data-testid="stFileUploaderDropzone"]:hover { border-color: var(--accent); }
+[data-testid="stFileUploaderDropzone"] {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+/* Upload icon above the message (same mask technique as .ui-icon). */
+[data-testid="stFileUploaderDropzone"]::before {
+  content: "";
+  order: 0;
+  align-self: center;
+  width: 34px;
+  height: 34px;
+  background-color: var(--accent);
+  -webkit-mask: var(--icon) center / contain no-repeat;
+          mask: var(--icon) center / contain no-repeat;
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19 13v6H5v-6H3v6a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6zM11 16h2V6.83l3.59 3.58L18 9l-6-6-6 6 1.41 1.41L11 6.83z'/%3E%3C/svg%3E");
+}
+[data-testid="stFileUploaderDropzoneInstructions"] { order: 1; justify-content: center; }
+[data-testid="stFileUploaderDropzoneInstructions"] > div { align-items: center; }
+[data-testid="stFileUploaderDropzoneInstructions"] > div::before {
+  content: "Drop an image of printed text here";
+  display: block;
+  margin-bottom: 0.2rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--text);
+}
+[data-testid="stFileUploaderDropzoneInstructions"] span { font-size: 0.8rem; color: var(--muted); }
+[data-testid="stFileUploaderDropzone"] > span { order: 2; }
+/* Once a file is chosen, the drop zone becomes a compact strip with the file chip. */
+[data-testid="stFileUploaderDropzone"]:has([data-testid="stFileChips"]) {
+  min-height: 0;
+  padding: 0.85rem 1rem;
+  background: var(--surface-2);
+}
+[data-testid="stFileUploaderDropzone"]:has([data-testid="stFileChips"])::before,
+[data-testid="stFileUploaderDropzone"]:has([data-testid="stFileChips"]) [data-testid="stFileUploaderDropzoneInstructions"] {
+  display: none;
+}
+[data-testid="stCameraInput"] > div { border-radius: 14px; overflow: hidden; }
+
+/* Primary button (Convert to speech): amber with dark text. */
+[data-testid="stBaseButton-primary"] {
+  min-height: 3.25rem;
+  background: var(--accent);
+  border: none;
+  border-radius: 12px;
+  color: var(--accent-ink);
+  transition: filter 0.15s ease, box-shadow 0.2s ease, transform 0.15s ease;
+}
+[data-testid="stBaseButton-primary"] p,
+[data-testid="stBaseButton-primary"] span { color: var(--accent-ink); font-size: 1.05rem; font-weight: 600; }
+[data-testid="stBaseButton-primary"]:hover:not(:disabled) {
+  background: var(--accent);
+  filter: brightness(1.07);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+[data-testid="stBaseButton-primary"]:active:not(:disabled) { transform: translateY(1px); }
+[data-testid="stBaseButton-primary"]:disabled { background: var(--surface-2); }
+[data-testid="stBaseButton-primary"]:disabled p,
+[data-testid="stBaseButton-primary"]:disabled span { color: var(--faint); }
+
+/* Secondary buttons (Browse files, downloads): quiet outline. */
+[data-testid="stBaseButton-secondary"] {
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+[data-testid="stBaseButton-secondary"]:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+/* Preview of the chosen image */
+.preview {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.preview-img {
+  flex: none;
+  width: 112px;
+  height: 80px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: #0A0908;
+}
+.preview-meta { min-width: 0; }
+.preview-meta p { margin: 0; }
+.preview-title { font-weight: 600; color: var(--text); }
+.preview-detail,
+.preview-settings { font-size: 0.85rem; color: var(--muted); }
+.preview-settings { color: var(--faint); }
+
+/* Shared small outline button used inside our own HTML (Copy, Close). */
+.ghost-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex: none;
+  padding: 0.45rem 0.85rem;
+  font: 500 0.85rem var(--font);
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+.ghost-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+.ghost-btn .ui-icon { width: 15px; height: 15px; }
+.ghost-btn.is-done { border-color: var(--accent); color: var(--accent); }
+
+/* 6. Progress stepper ----------------------------------------------------- */
+.stepper {
+  padding: 1.25rem 1rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.steps {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 0.8rem;
+  text-align: center;
+  color: var(--faint);
+}
+/* Line connecting each step to the previous one. */
+.step:not(:first-child)::before {
+  content: "";
+  position: absolute;
+  top: 15px;
+  right: calc(50% + 20px);
+  width: calc(100% - 40px);
+  height: 2px;
+  border-radius: 2px;
+  background: var(--border-strong);
+}
+.step.done::before,
+.step.active::before { background: var(--accent); }
+.step-dot {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--bg);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.step-dot .ui-icon { width: 18px; height: 18px; }
+.step.done { color: var(--muted); }
+.step.done .step-dot { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.step.active { color: var(--text); font-weight: 600; }
+.step.active .step-dot {
+  border-color: var(--accent);
+  color: var(--accent);
+  animation: step-ring 1.4s ease-out infinite;
+}
+@keyframes step-ring {
+  0%   { box-shadow: 0 0 0 0 rgba(245, 165, 36, 0.45); }
+  100% { box-shadow: 0 0 0 10px rgba(245, 165, 36, 0); }
+}
+.step-status { margin: 1rem 0 0; font-size: 0.875rem; text-align: center; color: var(--muted); }
+
+/* 7. Result --------------------------------------------------------------- */
+.card {
+  padding: 1.25rem 1.5rem 1.5rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.card .card-title {
+  margin: 0;
+  padding: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text);
+}
+.card-sub { margin: 0.15rem 0 0; font-size: 0.85rem; color: var(--muted); }
+
+/* Audio player */
+.player { display: flex; align-items: center; gap: 1.25rem; }
+.play-btn {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  color: var(--accent-ink);
+  background: var(--accent);
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+}
+.play-btn:hover { transform: scale(1.04); box-shadow: 0 0 0 6px var(--accent-soft); }
+.play-btn .ui-icon { width: 32px; height: 32px; }
+.play-btn .i-play { margin-left: 4px; }      /* optical centring of the triangle */
+.play-btn .i-pause,
+.player.is-playing .i-play { display: none; }
+.player.is-playing .i-pause { display: block; }
+
+.player-body { flex: 1; min-width: 0; }
+.player-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+  margin-bottom: 0.4rem;
+}
+.player-title { font-weight: 600; color: var(--text); }
+.voice-chip {
+  padding: 0.1rem 0.6rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+}
+.player-time {
+  margin-left: auto;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.wave { position: relative; border-radius: 8px; cursor: pointer; }
+.wave img { display: block; width: 100%; height: 64px; object-fit: fill; user-select: none; }
+.wave-played { position: absolute; inset: 0; clip-path: inset(0 100% 0 0); }
+
+/* Download buttons: small, under the player */
+.st-key-downloads { margin-top: 0.25rem; }
+.st-key-downloads [data-testid="stBaseButton-secondary"] { min-height: 2.25rem; padding: 0.25rem 0.85rem; }
+.st-key-downloads [data-testid="stBaseButton-secondary"] p { font-size: 0.85rem; }
+
+/* Reading card */
+.reading-text {
+  max-width: 68ch;
+  font-size: 1.125rem;
+  line-height: 1.85;
+  color: var(--text);
+}
+.reading-text p { margin: 0 0 0.75em; }
+.reading-text p:last-child { margin-bottom: 0; }
+.reading-text.is-rtl {
+  margin-left: auto;
+  font-size: 1.3rem;
+  line-height: 2;
+  text-align: right;
+}
+.empty-card .card-sub { margin-top: 0.4rem; }
+
+/* 8. How it works --------------------------------------------------------- */
+[data-testid="stExpander"] details {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+[data-testid="stExpander"] summary { padding: 1rem 1.25rem; }
+[data-testid="stExpander"] summary p { font-size: 1.05rem; font-weight: 600; }
+[data-testid="stExpander"] summary:hover p { color: var(--accent); }
+.how-intro { margin: 0 0 1.25rem; font-size: 0.9rem; color: var(--muted); }
+
+.pipeline {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 30px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stage { position: relative; min-width: 0; margin: 0; }
+.stage-thumb {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: var(--ratio, 4 / 3);   /* same shape for every stage of one image */
+  padding: 0;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  cursor: zoom-in;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.stage-thumb:hover { border-color: var(--accent); transform: translateY(-2px); }
+.stage-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 11px;
+}
+/* Arrow between thumbnails. */
+.stage:not(:last-child) .stage-thumb::after {
+  content: "\2192";
+  position: absolute;
+  top: 50%;
+  right: -23px;
+  transform: translateY(-50%);
+  font-size: 15px;
+  color: var(--faint);
+  pointer-events: none;
+}
+.stage-title {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.65rem 0 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text);
+}
+.stage-num {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  font-size: 0.68rem;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 50%;
+}
+.stage-detail { margin: 0.2rem 0 0; font-size: 0.75rem; line-height: 1.45; color: var(--muted); }
+
+/* Enlarged stage (HTML popover, shown on top of everything). */
+.lightbox {
+  width: min(1100px, 94vw);
+  max-height: 92vh;
+  padding: 0;
+  overflow: auto;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+}
+.lightbox::backdrop { background: rgba(8, 7, 6, 0.8); }
+.lightbox img { display: block; max-width: 100%; max-height: 78vh; margin: 0 auto; background: #0A0908; }
+.lightbox-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--border);
+}
+.lightbox-bar p { margin: 0; font-size: 0.875rem; color: var(--muted); }
+.lightbox-bar strong { color: var(--text); }
+
+/* Histogram with the Otsu threshold */
+.otsu {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: center;
+  gap: 1.5rem;
+  margin-top: 1.75rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border);
+}
+.otsu .otsu-title { margin: 0 0 0.4rem; padding: 0; font-size: 1rem; font-weight: 600; color: var(--text); }
+.otsu p { margin: 0 0 0.5rem; font-size: 0.9rem; line-height: 1.6; color: var(--muted); }
+.otsu strong { color: var(--accent); }
+.otsu .otsu-note { font-size: 0.78rem; color: var(--faint); }
+.otsu-chart { display: block; width: 100%; height: auto; }
+
+/* 9. Timings bar ---------------------------------------------------------- */
+.timing { padding: 0.25rem 0.25rem 0; }
+.timing-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.timing .timing-title { margin: 0; padding: 0; font-size: 1rem; font-weight: 600; color: var(--text); }
+.timing-total { margin: 0; font-size: 0.9rem; color: var(--muted); }
+.timing-total b { color: var(--text); font-weight: 600; }
+.timing-bar {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  margin: 0.75rem 0;
+  overflow: hidden;
+  background: var(--surface-2);
+  border-radius: 999px;
+}
+.seg {
+  background: color-mix(in srgb, var(--accent) var(--shade), var(--surface-2));
+  transition: filter 0.15s ease;
+}
+.seg:hover { filter: brightness(1.3); }
+.timing-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.timing-legend li { margin: 0; }
+.timing-legend b { font-weight: 500; font-variant-numeric: tabular-nums; color: var(--text); }
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 0.4rem;
+  vertical-align: -1px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--accent) var(--shade), var(--surface-2));
+}
+
+/* 10. Small screens (phones) ---------------------------------------------- */
+@media (max-width: 640px) {
+  [data-testid="stMainBlockContainer"] { padding: 1rem 1rem 4rem; }
+  .st-key-topbar { margin-bottom: -0.5rem; }
+  .hero-lede { font-size: 1.05rem; }
+  .st-key-input_card,
+  .st-key-audio_card { padding: 1rem; }
+  .card { padding: 1rem 1.1rem 1.25rem; }
+  .card-head { flex-wrap: wrap; }           /* Copy button moves below the title */
+
+  /* Stepper: two rows of three. */
+  .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 1rem; }
+  .step:nth-child(4)::before { display: none; }
+
+  .player { gap: 0.9rem; }
+  .play-btn { width: 60px; height: 60px; }
+  .play-btn .ui-icon { width: 26px; height: 26px; }
+  .wave img { height: 52px; }
+
+  /* Pipeline: swipe sideways through the stages. */
+  .pipeline {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 66%;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 0.5rem;
+  }
+  .stage { scroll-snap-align: start; }
+  .otsu { grid-template-columns: 1fr; }
+}
+
+/* Respect the "reduce motion" system setting: no animations. */
+@media (prefers-reduced-motion: reduce) {
+  .hero-wave span,
+  .step.active .step-dot { animation: none; }
+  .stage-thumb, .play-btn, [data-testid="stBaseButton-primary"] { transition: none; }
+}

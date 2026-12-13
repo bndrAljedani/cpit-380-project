@@ -1,10 +1,13 @@
 """Tests for the Streamlit GUI (app.py). They do not need Tesseract or a TTS voice."""
 
+from pathlib import Path
 import unittest
 
 from streamlit.testing.v1 import AppTest
 
-from src.core.image_ops import preprocess_image
+from src.core.image_ops import otsu_threshold, preprocess_image
+
+ASSETS = Path(__file__).resolve().parents[1] / "assets"
 
 
 class TestApp(unittest.TestCase):
@@ -26,13 +29,30 @@ class TestApp(unittest.TestCase):
 
         stages = app.preprocess_with_stages(4, 4, rgb)
         self.assertEqual(
-            list(stages), ["Grayscale", "Contrast-stretched", "Denoised", "Final binary"]
+            list(stages),
+            ["Grayscale", "Contrast-stretched", "Denoised", "Otsu", "Final binary"],
         )
         # The final stage shown in the GUI must be exactly what the CLI pipeline uses.
         self.assertEqual(stages["Final binary"], preprocess_image(4, 4, rgb))
 
+    def test_find_otsu_threshold(self) -> None:
+        import app
+
+        # Same example as test_image_ops: Otsu splits [20, 25, 30 | 220, 225, 230] at 30.
+        gray = bytes([20, 25, 30, 220, 225, 230])
+        self.assertEqual(app.find_otsu_threshold(gray, otsu_threshold(gray)), 30)
+        # A flat image has no threshold.
+        flat = bytes([77, 77, 77])
+        self.assertIsNone(app.find_otsu_threshold(flat, otsu_threshold(flat)))
+
+    def test_css_has_no_html_tags(self) -> None:
+        # Streamlit's HTML sanitizer drops a whole <style> block if it contains "<",
+        # even inside a comment, so the page would silently lose all its styling.
+        for css_file in ASSETS.glob("*.css"):
+            self.assertNotIn("<", css_file.read_text(encoding="utf-8"), css_file.name)
+
     def test_result_page_renders_without_errors(self) -> None:
-        # Render the results section with a small fake result (headless Streamlit).
+        # Render the result and "How it works" sections with a small fake result.
         script = """
 import app
 from PIL import Image
@@ -43,19 +63,25 @@ result = {
     "width": 8, "height": 8,
     "original": Image.new("RGB", (8, 8), "white"),
     "stages": {name: stage for name in
-               ["Grayscale", "Contrast-stretched", "Denoised", "Final binary"]},
+               ["Grayscale", "Contrast-stretched", "Denoised", "Otsu", "Final binary"]},
+    "histogram": [0] * 100 + [64] + [0] * 155, "otsu_threshold": None,
     "text": "مرحبا بكم", "script": "ara",
-    "wav": write_wav(16000, 1, [0, 1000, -1000, 0]),
+    "wav": write_wav(16000, 1, [0, 1000, -1000, 0] * 400),
     "voice": "test voice", "notes": [],
-    "timings": {"Load": 0.1, "Preprocess": 0.2, "OCR": 0.3, "Text cleanup": 0.0,
-                "TTS": 0.4, "Audio post-processing": 0.1},
+    "timings": {"Load": 0.1, "Preprocess": 0.2, "OCR": 0.3, "Clean text": 0.0,
+                "Speech": 0.4, "Audio polish": 0.1},
 }
-app.show_result(result, "sample", accessibility=True)
+result["visuals"] = app.build_visuals(result)
+app.render_result(result, "sample")
+app.render_how_it_works(result)
 """
-        at = AppTest.from_string(script, default_timeout=30).run()
-        self.assertEqual(len(at.exception), 0)
-        self.assertEqual(len(at.metric), 6)  # one metric per timed stage
-        self.assertTrue(any('dir="rtl"' in md.value for md in at.markdown))
+        at = AppTest.from_string(script, default_timeout=60).run()
+        self.assertEqual(len(at.exception), 0, at.exception)
+        page = " ".join(str(element.proto) for element in at.get("html"))
+        self.assertIn("data-player", page)  # custom audio player
+        self.assertIn('dir=\\"rtl\\"', page)  # Arabic text is right-to-left
+        self.assertIn("timing-bar", page)  # stacked timing bar
+        self.assertEqual(len(at.get("download_button")), 2)  # .txt and .wav
 
 
 if __name__ == "__main__":

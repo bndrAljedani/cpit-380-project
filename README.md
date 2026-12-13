@@ -114,9 +114,12 @@ streamlit run app.py
 
 Your browser opens at <http://localhost:8501>. Then:
 
-1. Choose the **OCR language**, **TTS engine** and **speech speed** in the sidebar (turn on **Accessibility mode** for larger text, large buttons and automatic playback).
-2. Upload an image (for example `images/sample_english.png`).
-3. Press **Convert to speech** to see the processing stages, the extracted text, the audio player, download buttons and per-stage timings.
+1. Optionally change the settings in the sidebar: **Reading** (OCR language) and **Voice** (engine and speed). On a phone, open the sidebar with the **»** button in the top-left corner.
+2. Drop an image into the upload area (for example `images/sample_english.png`), or switch to **Take photo** to use the camera.
+3. Press **Convert to speech**. A six-step progress bar shows each stage. The result comes first: an audio player with the waveform, download buttons, and the extracted text with a **Copy text** button.
+4. Open **How it works** to see the five image-processing stages (click one to enlarge it), the grey-level histogram with the Otsu threshold, and the processing time of each stage.
+
+Turn on **Accessibility mode** (top-right) for a high-contrast, large-text layout in which the speech plays automatically after converting.
 
 If Tesseract, the Arabic language data or a Piper voice is missing, the app shows a message with the command that fixes it.
 
@@ -186,9 +189,16 @@ python main.py images/sample_dark.png --tts-engine sapi
 
 ```text
 cpit-380-project/
-├── app.py               # Streamlit GUI (stages, text, audio, timings, accessibility mode)
+├── app.py               # Streamlit GUI: processing steps + page layout
+├── ui/
+│   ├── components.py    # HTML building blocks of the page (player, stepper, pipeline, ...)
+│   └── charts.py        # Matplotlib waveform and Otsu histogram
+├── assets/              # styles.css, accessible.css, player.js, copy.js
+├── static/fonts/        # IBM Plex Sans Arabic (served locally, so it works offline)
+├── .streamlit/
+│   └── config.toml      # Theme colours, font, hidden Streamlit chrome
 ├── main.py              # CLI entry point (argparse + batch runner)
-├── requirements.txt     # Python dependencies (Pillow, pytesseract, pyttsx3, piper-tts, streamlit)
+├── requirements.txt     # Python dependencies (Pillow, pytesseract, pyttsx3, piper-tts, streamlit, matplotlib)
 ├── src/
 │   ├── pipeline.py      # End-to-end orchestrator & batch processor
 │   ├── core/            # Pure-Python signal & text processing
