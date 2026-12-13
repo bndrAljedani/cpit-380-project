@@ -1,0 +1,14 @@
+# Python virtual environment and bytecode
+.venv/
+__pycache__/
+*.pyc
+
+# Generated output (.txt / .wav files)
+out/
+
+# Piper voice models are too large for GitHub; download them with the command in README.md.
+# The small .onnx.json config files are kept.
+models/voices/*.onnx
+
+# macOS Finder metadata
+.DS_Store
