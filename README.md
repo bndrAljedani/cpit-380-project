@@ -125,6 +125,18 @@ If Tesseract, the Arabic language data or a Piper voice is missing, the app show
 
 ---
 
+## Online Demo (Streamlit Community Cloud)
+
+The same app can run online so it can be opened from any device (phone, laptop) with a link. Three files make this work:
+
+- `streamlit_app.py`: the cloud entry point. It downloads the Piper voices once when the server starts (they are too big for Git), then runs `app.py`. It also switches the privacy wording, because online the image is processed on the server, not on the visitor's device.
+- `packages.txt`: system packages the cloud installs (Tesseract with English and Arabic data, and eSpeak for the fallback voice).
+- `requirements.txt`: the Python packages, as for a local install.
+
+To deploy: sign in at <https://share.streamlit.io> with GitHub, choose **Create app**, then pick this repository, branch `main` and main file `streamlit_app.py`. Under **Advanced settings**, choose Python 3.12. The first start takes a few minutes. A free app sleeps after a period without visitors; opening the link wakes it up in about a minute.
+
+---
+
 ## Command-Line Usage
 
 ### Command Syntax

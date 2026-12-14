@@ -41,8 +41,11 @@ def icon(name: str) -> str:
 # Hero
 # ---------------------------------------------------------------------------------------
 
-def hero_html() -> str:
+def hero_html(online: bool = False) -> str:
     """Title, one-line description (English + Arabic) and the animated sound-wave line.
+
+    online=True is the online demo: the image goes to a server, so we do not promise
+    that nothing leaves the device.
 
     The wave starts as a flat line of "light" on the left and grows into "sound" bars on
     the right: our concept "from light to sound". It is decorative, so aria-hidden.
@@ -56,11 +59,13 @@ def hero_html() -> str:
             f'<span style="--h:{height:.1f}px; --mix:{int(growth * 100)}%; '
             f'--delay:{(i % 9) * -0.17:.2f}s"></span>'
         )
+    privacy = ("The same pipeline, running on a server." if online
+               else "Nothing leaves your device.")
     return f"""
 <header class="hero">
-  <p class="eyebrow">Offline &middot; English &amp; العربية</p>
+  <p class="eyebrow">{"Online demo" if online else "Offline"} &middot; English &amp; العربية</p>
   <h1 class="hero-title">Image to Speech</h1>
-  <p class="hero-lede">Turn printed text in any photo into natural speech. Nothing leaves your device.</p>
+  <p class="hero-lede">Turn printed text in any photo into natural speech. {privacy}</p>
   <p class="hero-lede-ar" dir="rtl" lang="ar">حوّل النص المطبوع في الصور إلى كلام مسموع</p>
   <div class="hero-wave" aria-hidden="true">{''.join(bars)}</div>
 </header>

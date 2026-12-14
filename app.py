@@ -20,6 +20,7 @@ Where things are:
 from __future__ import annotations
 
 import io
+import os
 from pathlib import Path
 import sys
 import time
@@ -52,6 +53,11 @@ from ui.charts import ACCENT, FAINT, histogram_png, waveform_envelope, waveform_
 # ---------------------------------------------------------------------------------------
 # Settings and labels
 # ---------------------------------------------------------------------------------------
+
+# True when this is the online copy (streamlit_app.py sets this before importing app.py).
+# The processing is the same, but the image is sent to the server, so the privacy wording
+# "nothing leaves your device" must change.
+ONLINE_DEMO = os.environ.get("IMAGE_TO_SPEECH_ONLINE") == "1"
 
 LANGUAGE_OPTIONS = {
     "eng+ara": "English + Arabic",
@@ -391,8 +397,13 @@ def render_sidebar() -> tuple[str, str, float]:
             help="1.0× is normal speed.",
         )
 
-        st.html('<p class="side-note">Everything runs on this device. '
-                'Your images and text are never uploaded.</p>')
+        if ONLINE_DEMO:
+            st.html('<p class="side-note">Online demo: your image is processed on the '
+                    'server and is not stored. Run the app locally to keep everything '
+                    'on your own device.</p>')
+        else:
+            st.html('<p class="side-note">Everything runs on this device. '
+                    'Your images and text are never uploaded.</p>')
     return lang, engine, speed
 
 
@@ -519,7 +530,7 @@ def main() -> None:
             help="High contrast, larger text and buttons, and the speech plays "
                  "automatically after converting.",
         )
-    st.html(ui.hero_html())
+    st.html(ui.hero_html(online=ONLINE_DEMO))
 
     settings_line = f"{LANGUAGE_OPTIONS[lang]} · {ENGINE_OPTIONS[engine]} · {speed:.1f}×"
     image, clicked = render_input_card(settings_line)
