@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<!--
+  Project web page, served by GitHub Pages from the root of the main branch.
+  GitHub Pages cannot run Python, so this page shows REAL results that the pipeline
+  produced for the three sample images (made by scripts/build_site.py, stored in site/).
+  Styles: site/site.css   Demo panels: site/site.js   Audio player: assets/player.js
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Image to Speech: CPIT-380 Multimedia Project</title>
+  <meta name="description" content="An offline Python app that reads printed English and Arabic text from images and speaks it. Every image, text and audio algorithm is implemented by hand.">
+  <meta name="theme-color" content="#0F0E0C">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Cg fill=%27%23F5A524%27%3E%3Crect x=%272%27 y=%276%27 width=%272%27 height=%274%27 rx=%271%27/%3E%3Crect x=%276%27 y=%273%27 width=%272%27 height=%2710%27 rx=%271%27/%3E%3Crect x=%2710%27 y=%271%27 width=%272%27 height=%2714%27 rx=%271%27/%3E%3Crect x=%2714%27 y=%275%27 width=%272%27 height=%276%27 rx=%271%27/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="preload" href="static/fonts/IBMPlexSansArabic-Regular.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="site/site.css">
+</head>
+<body>
+
+<a class="skip-link" href="#demo">Skip to the demo</a>
+
+<!-- Top navigation ------------------------------------------------------------------ -->
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top" aria-label="Image to Speech, back to top">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      Image to Speech
+    </a>
+    <nav aria-label="Sections">
+      <a href="#demo">Demo</a>
+      <a href="#pipeline">How it works</a>
+      <a href="#app">The app</a>
+      <a href="#run">Run it</a>
+    </nav>
+    <a class="btn btn-ghost btn-small" href="https://github.com/bndrAljedani/cpit-380-project">
+      <svg class="gh" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      <span>GitHub</span>
+    </a>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- Hero ------------------------------------------------------------------------- -->
+  <section class="hero wrap">
+    <div class="hero-text">
+      <p class="eyebrow">CPIT-380 · Multimedia Technologies</p>
+      <h1>Image to Speech</h1>
+      <p class="lede">Point it at printed English or Arabic text and hear it read aloud.
+        Fully offline: the image, text and audio processing are our own code.</p>
+      <p class="lede lede-ar" lang="ar" dir="rtl">حوّل النص المطبوع في الصور إلى كلام مسموع، بدون إنترنت.</p>
+
+      <!-- Light turning into sound: flat dashes on the left grow into a waveform. -->
+      <div class="hero-wave" aria-hidden="true"></div>
+
+      <div class="cta">
+        <a class="btn btn-primary" href="#demo">
+          <span class="play-tri" aria-hidden="true"></span> Hear the demo
+        </a>
+        <a class="btn btn-ghost" href="https://github.com/bndrAljedani/cpit-380-project">View the code</a>
+      </div>
+
+      <ul class="facts">
+        <li><b>6</b> pipeline stages</li>
+        <li><b>2</b> languages, with right-to-left Arabic</li>
+        <li><b>0</b> network calls at runtime</li>
+      </ul>
+    </div>
+
+    <figure class="hero-shots">
+      <img class="shot-desktop" src="site/screens/desktop.jpg" width="1440" height="1960"
+           alt="The app on a desktop after reading an Arabic image: audio player, extracted text and processing stages.">
+      <img class="shot-phone" src="site/screens/mobile.jpg" width="390" height="1320"
+           alt="The same app on a phone screen.">
+    </figure>
+  </section>
+
+  <!-- Live demo: real results for the three sample images --------------------------- -->
+  <section id="demo" class="section wrap" aria-labelledby="demo-title">
+    <p class="eyebrow">Demo</p>
+    <h2 id="demo-title">Real output, not a mock-up</h2>
+    <p class="section-lede">Each sample image below went through the full pipeline. The text,
+      audio, stages, histogram and timings on this page are what the program produced
+      (Apple M3, Piper neural voices).</p>
+
+    <!-- Tabs and panels are filled in by site/site.js from site/demo.js. -->
+    <div class="tabs" role="tablist" aria-label="Sample images" id="demo-tabs"></div>
+    <div id="demo-panels"></div>
+    <noscript><p class="note">Turn on JavaScript to see the demo results.</p></noscript>
+  </section>
+
+  <!-- Pipeline ---------------------------------------------------------------------- -->
+  <section id="pipeline" class="section wrap" aria-labelledby="pipeline-title">
+    <p class="eyebrow">How it works</p>
+    <h2 id="pipeline-title">From light to sound in six steps</h2>
+    <p class="section-lede">The processing in <code>src/core/</code> is plain Python with no
+      NumPy or OpenCV. We wrote each algorithm ourselves so we can explain every step.</p>
+
+    <ol class="pipeline">
+      <li class="stage">
+        <span class="stage-num">1</span>
+        <h3>Load</h3>
+        <p>Pillow opens the image, applies EXIF rotation and converts it to RGB. Images wider
+          than 1400 px are scaled down.</p>
+        <code class="file">src/adapters/image_io.py</code>
+      </li>
+      <li class="stage stage-own">
+        <span class="stage-num">2</span>
+        <h3>Preprocess</h3>
+        <ul>
+          <li>Grayscale: <span class="mono">Y = 0.299R + 0.587G + 0.114B</span></li>
+          <li>Min–max contrast stretch to 0–255</li>
+          <li>3×3 impulse denoising removes salt-and-pepper specks</li>
+          <li>Otsu thresholding picks the best ink/paper split</li>
+          <li>Polarity fix: light text on dark is inverted</li>
+        </ul>
+        <code class="file">src/core/image_ops.py</code>
+      </li>
+      <li class="stage">
+        <span class="stage-num">3</span>
+        <h3>OCR</h3>
+        <p>Tesseract reads the clean black-and-white image with English and Arabic models
+          (<span class="mono">eng+ara</span>).</p>
+        <code class="file">src/adapters/ocr.py</code>
+      </li>
+      <li class="stage stage-own">
+        <span class="stage-num">4</span>
+        <h3>Clean text</h3>
+        <ul>
+          <li>Strip control characters</li>
+          <li>Re-join lines broken mid-sentence</li>
+          <li>Remove stray OCR artefacts</li>
+          <li>Detect the main script (Arabic or English)</li>
+          <li>Add punctuation so the voice pauses naturally</li>
+        </ul>
+        <code class="file">src/core/text_ops.py</code>
+      </li>
+      <li class="stage">
+        <span class="stage-num">5</span>
+        <h3>Speech</h3>
+        <p>Offline Piper neural voices (<span class="mono">en_US-lessac-high</span>,
+          <span class="mono">ar_JO-kareem-medium</span>). If they are missing, the system
+          voice is used instead (SAPI5, macOS <span class="mono">say</span>, or eSpeak).</p>
+        <code class="file">src/adapters/tts.py</code>
+      </li>
+      <li class="stage stage-own">
+        <span class="stage-num">6</span>
+        <h3>Audio polish</h3>
+        <ul>
+          <li>Parse and write 16-bit PCM WAV by hand</li>
+          <li>DC offset removal</li>
+          <li>80 Hz high-pass filter</li>
+          <li>Adaptive silence trimming</li>
+          <li>Soft-knee RMS loudness normalisation</li>
+          <li>15 ms fade-in and fade-out</li>
+        </ul>
+        <code class="file">src/core/audio_ops.py</code>
+      </li>
+    </ol>
+    <p class="legend"><span class="legend-dot" aria-hidden="true"></span> Amber outline = algorithm written by us</p>
+  </section>
+
+  <!-- The app ----------------------------------------------------------------------- -->
+  <section id="app" class="section wrap" aria-labelledby="app-title">
+    <p class="eyebrow">The app</p>
+    <h2 id="app-title">One screen, made for desktop and phone</h2>
+    <p class="section-lede">A Streamlit interface (<code>app.py</code>): upload an image or
+      take a photo, follow the six-step progress, then play, copy or download the result.
+      A command-line version (<code>main.py</code>) converts whole folders at once.</p>
+
+    <div class="gallery">
+      <figure class="frame">
+        <img src="site/screens/desktop.jpg" width="1440" height="1960"
+             alt="Desktop: settings sidebar, input card, audio player, Arabic text and processing stages.">
+        <figcaption><b>Desktop.</b> The result first, then “How it works” with every stage.</figcaption>
+      </figure>
+      <figure class="frame frame-phone">
+        <img src="site/screens/mobile.jpg" width="390" height="1320"
+             alt="Phone, 390 pixels wide: the same layout stacked in one column.">
+        <figcaption><b>Phone.</b> One column at 390 px.</figcaption>
+      </figure>
+      <figure class="frame">
+        <img src="site/screens/accessible.jpg" width="1440" height="1620"
+             alt="Accessibility mode: pure black background, larger text, thick outlines and big buttons.">
+        <figcaption><b>Accessibility mode.</b> High contrast, larger text and buttons, and the
+          audio plays on its own for blind and low-vision users.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- Run it ------------------------------------------------------------------------ -->
+  <section id="run" class="section wrap" aria-labelledby="run-title">
+    <p class="eyebrow">Run it</p>
+    <h2 id="run-title">Try it on your own machine</h2>
+    <p class="section-lede">The page above is a recording. To convert your own images, run the
+      app locally (macOS shown; the
+      <a href="https://github.com/bndrAljedani/cpit-380-project#installation-on-a-new-machine">README</a>
+      also covers Windows and Linux).</p>
+
+    <div class="terminal" role="group" aria-label="Install and run commands">
+      <div class="terminal-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+<pre><code><span class="c"># 1. OCR engine with English + Arabic data</span>
+brew install python tesseract tesseract-lang
+
+<span class="c"># 2. Get the code and the Python packages</span>
+git clone https://github.com/bndrAljedani/cpit-380-project.git
+cd cpit-380-project
+python3 -m venv .venv &amp;&amp; source .venv/bin/activate
+pip install -r requirements.txt
+
+<span class="c"># 3. (Optional) natural Piper voices, about 180 MB</span>
+python -m piper_tts.download_voices --download-dir models/voices \
+    en_US-lessac-high ar_JO-kareem-medium
+
+<span class="c"># 4. Start the app: opens http://localhost:8501</span>
+streamlit run app.py</code></pre>
+      <button type="button" class="copy-btn">Copy</button>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <p>CPIT-380 Multimedia Technologies · group project</p>
+    <p>
+      <a href="https://github.com/bndrAljedani/cpit-380-project">Source code</a> ·
+      <a href="https://github.com/bndrAljedani/cpit-380-project/blob/main/docs/DESIGN.md">Design document</a>
+    </p>
+  </div>
+</footer>
+
+<script src="site/demo.js"></script>
+<script src="site/site.js"></script>
+</body>
+</html>
